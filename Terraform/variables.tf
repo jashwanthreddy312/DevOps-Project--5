@@ -15,3 +15,7 @@ variable "vm_username" {
 }
 
 variable "ssh_public_key" {}
+
+variable "subscription_id" {
+  description = "097b19e0-dfc2-4e9c-881d-f828e3b3d946"
+}
