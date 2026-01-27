@@ -2,14 +2,19 @@ name: Django Azure Deploy
 
 on:
   push:
-    branches: [ "main" ]
+    branches:
+      - main
+
+env:
+  IMAGE_NAME: django-app
+  IMAGE_TAG: latest
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
 
     steps:
-    - name: Checkout Code
+    - name: Checkout code
       uses: actions/checkout@v4
 
     - name: Azure Login
@@ -17,18 +22,7 @@ jobs:
       with:
         creds: ${{ secrets.AZURE_CREDENTIALS }}
 
-    - name: Build Docker Image
-      run: docker build -t django-app:latest .
-
-    - name: Login to ACR
-      run: az acr login --name ${{ secrets.ACR_NAME }}
-
-    - name: Tag Image
-      run: docker tag django-app:latest ${{ secrets.ACR_NAME }}.azurecr.io/django-app:latest
-
-    - name: Push Image
-      run: docker push ${{ secrets.ACR_NAME }}.azurecr.io/django-app:latest
-
+    # 1️⃣ CREATE INFRA FIRST
     - name: Terraform Init
       run: |
         cd Terraform
@@ -38,3 +32,28 @@ jobs:
       run: |
         cd Terraform
         terraform apply -auto-approve
+
+    # 2️⃣ NOW ACR EXISTS → LOGIN
+    - name: Login to ACR
+      run: az acr login --name ${{ secrets.ACR_NAME }}
+
+    # 3️⃣ BUILD IMAGE
+    - name: Build Docker Image
+      run: docker build -t $IMAGE_NAME:$IMAGE_TAG .
+
+    # 4️⃣ TAG IMAGE
+    - name: Tag Docker Image
+      run: docker tag $IMAGE_NAME:$IMAGE_TAG ${{ secrets.ACR_NAME }}.azurecr.io/$IMAGE_NAME:$IMAGE_TAG
+
+    # 5️⃣ PUSH IMAGE
+    - name: Push Docker Image
+      run: docker push ${{ secrets.ACR_NAME }}.azurecr.io/$IMAGE_NAME:$IMAGE_TAG
+    # 6️⃣ DEPLOY TO VM
+    - name: Deploy to Azure VM
+      run: |
+        ssh -o StrictHostKeyChecking=no -i ~/.ssh/id_rsa ${{ secrets.VM_USERNAME }}@${{ secrets.VM_IP }} << 'EOF'
+          docker pull ${{ secrets.ACR_NAME }}.azurecr.io/$IMAGE_NAME:$IMAGE_TAG
+          docker stop django-container || true
+          docker rm django-container || true
+          docker run -d -p 80:8000 --name django-container ${{ secrets.ACR_NAME }}.azurecr.io/$IMAGE_NAME:$IMAGE_TAG
+        EOF
