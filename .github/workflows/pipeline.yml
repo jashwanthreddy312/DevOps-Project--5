@@ -1,0 +1,40 @@
+name: Django Azure Deploy
+
+on:
+  push:
+    branches: [ "main" ]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout Code
+      uses: actions/checkout@v4
+
+    - name: Azure Login
+      uses: azure/login@v1
+      with:
+        creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+    - name: Build Docker Image
+      run: docker build -t django-app:latest .
+
+    - name: Login to ACR
+      run: az acr login --name ${{ secrets.ACR_NAME }}
+
+    - name: Tag Image
+      run: docker tag django-app:latest ${{ secrets.ACR_NAME }}.azurecr.io/django-app:latest
+
+    - name: Push Image
+      run: docker push ${{ secrets.ACR_NAME }}.azurecr.io/django-app:latest
+
+    - name: Terraform Init
+      run: |
+        cd Terraform
+        terraform init
+
+    - name: Terraform Apply
+      run: |
+        cd Terraform
+        terraform apply -auto-approve
