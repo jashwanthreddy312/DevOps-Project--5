@@ -86,7 +86,7 @@ resource "azurerm_linux_virtual_machine" "vm" {
   name                = "django-vm"
   resource_group_name = azurerm_resource_group.rg.name
   location            = azurerm_resource_group.rg.location
-  size                = "Standard_B1s"
+  size                = "Standard_D4s_v6"
   admin_username      = var.vm_username
 
   network_interface_ids = [azurerm_network_interface.nic.id]

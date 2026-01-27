@@ -3,10 +3,12 @@ variable "resource_group_name" {
 }
 
 variable "location" {
-  default = "East US"
+  default = "Central India"
 }
 
-variable "acr_name" {}
+variable "acr_name" {
+    default = "mydjangoregistry123"
+}
 
 variable "vm_username" {
   default = "azureuser"
