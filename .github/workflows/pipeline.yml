@@ -22,6 +22,10 @@ jobs:
       with:
         creds: ${{ secrets.AZURE_CREDENTIALS }}
 
+    # 3. Install Terraform (THIS WAS MISSING)
+    - name: Setup Terraform
+      uses: hashicorp/setup-terraform@v3
+
     # 1️⃣ CREATE INFRA FIRST
     - name: Terraform Init
       run: |
