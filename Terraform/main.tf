@@ -1,7 +1,16 @@
+terraform {
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = ">4.1.0"
+    }
+  }
+}
+
+# Configure the Microsoft Azure Provider
 provider "azurerm" {
   features {}
-
-  subscription_id = var.subscription_id
+  subscription_id = "097b19e0-dfc2-4e9c-881d-f828e3b3d946"
 }
 
 resource "azurerm_resource_group" "rg" {
