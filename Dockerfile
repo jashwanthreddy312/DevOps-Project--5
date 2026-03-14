@@ -1,26 +1,36 @@
-# importing base image
-FROM python:3.9
+# ── Stage 1: build dependencies ──────────────────────────────────────────────
+FROM python:3.11-slim AS builder
 
-# updating docker host or host machine
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends \
-    && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
 
-# changing current working directory to /usr/src/app
-WORKDIR /usr/src/app
+# Install dependencies into a virtual env so they stay isolated
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
 
-# copying requirement.txt file to present working directory
-COPY requirements.txt ./
+COPY requirements.txt .
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
 
-# installing dependency in container
-RUN pip install -r requirements.txt
+# ── Stage 2: lean runtime image ───────────────────────────────────────────────
+FROM python:3.11-slim
 
-# copying all the files to present working directory
+WORKDIR /app
+
+# Copy the venv from builder
+COPY --from=builder /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Copy project source
 COPY . .
 
-# informing Docker that the container listens on the
-# specified network ports at runtime i.e 8000.
+# Collect static files
+ENV DJANGO_SETTINGS_MODULE=myproject.settings
+RUN python manage.py collectstatic --noinput
+
 EXPOSE 8000
 
-# running server
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+# Use gunicorn for production (not Django's dev server)
+CMD ["gunicorn", "myproject.wsgi:application", \
+     "--bind", "0.0.0.0:8000", \
+     "--workers", "2", \
+     "--timeout", "120"]
